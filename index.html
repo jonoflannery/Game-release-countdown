@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GATE 26 — Game Release Departures</title>
+<meta name="description" content="A live departure board tracking the countdown to the biggest upcoming game releases.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0d12;
+    --panel:#12151d;
+    --panel-alt:#171b25;
+    --row-hover:#1a1f2b;
+    --line:#252b39;
+    --line-soft:#1c212c;
+    --amber:#ffb52e;
+    --amber-dim:#8a6a2c;
+    --amber-glow: rgba(255,181,46,0.35);
+    --green:#4ade80;
+    --red:#ff6b4a;
+    --text:#eef0f2;
+    --text-dim:#9aa2b1;
+    --text-faint:#5c6474;
+    --mono: 'Space Mono', monospace;
+    --display: 'Bebas Neue', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(255,181,46,0.06), transparent 60%),
+      radial-gradient(900px 500px at 90% 10%, rgba(74,222,128,0.04), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--body);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important;}
+  }
+
+  a{color:inherit;}
+  ::selection{background:var(--amber); color:#151515;}
+
+  /* ---------- Top marquee ---------- */
+  .marquee-bar{
+    background: repeating-linear-gradient(90deg, var(--amber-dim) 0 2px, transparent 2px 14px);
+    background-color:#000;
+    height:6px;
+    width:100%;
+  }
+
+  header.terminal-header{
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, #0e1117, #0b0d12);
+    padding:28px 24px 22px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.terminal-header::after{
+    content:"";
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+  }
+  .header-inner{max-width:1180px; margin:0 auto; display:flex; align-items:flex-end; justify-content:space-between; gap:24px; flex-wrap:wrap; position:relative;}
+  .brand{display:flex; align-items:center; gap:14px;}
+  .brand-mark{
+    width:46px; height:46px; border-radius:8px;
+    background:linear-gradient(145deg, var(--amber), #cc8a12);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 0 1px rgba(255,181,46,0.35), 0 8px 20px -6px var(--amber-glow);
+    flex-shrink:0;
+  }
+  .brand-mark svg{width:26px; height:26px;}
+  .brand-text .eyebrow{
+    font-family:var(--mono); font-size:11px; letter-spacing:.24em; color:var(--amber); text-transform:uppercase;
+  }
+  .brand-text h1{
+    font-family:var(--display); font-size:44px; line-height:1; letter-spacing:.03em; margin:4px 0 0;
+    color:var(--text);
+  }
+  .brand-text h1 span{color:var(--amber);}
+  .header-meta{
+    font-family:var(--mono); font-size:12px; color:var(--text-dim); text-align:right; line-height:1.7;
+  }
+  .header-meta .live-dot{
+    display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--green);
+    box-shadow:0 0 8px var(--green); margin-right:6px; animation:pulse-dot 1.8s infinite ease-in-out;
+  }
+  @keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  /* ---------- Sub-nav / stats strip ---------- */
+  .stats-strip{
+    max-width:1180px; margin:0 auto; padding:18px 24px 0;
+    display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
+    background:var(--line); border:1px solid var(--line); border-radius:10px; overflow:hidden;
+    margin-top:22px;
+  }
+  .stat-cell{background:var(--panel); padding:14px 18px;}
+  .stat-cell .num{font-family:var(--mono); font-size:26px; font-weight:700; color:var(--amber);}
+  .stat-cell .lbl{font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-faint); margin-top:2px;}
+
+  /* ---------- Controls ---------- */
+  .controls{
+    max-width:1180px; margin:22px auto 0; padding:0 24px;
+    display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  }
+  .search-wrap{position:relative; flex:1; min-width:220px; max-width:340px;}
+  .search-wrap input{
+    width:100%; background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:10px 14px 10px 36px; color:var(--text); font-family:var(--body); font-size:14px;
+    outline:none; transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .search-wrap input:focus{border-color:var(--amber); box-shadow:0 0 0 3px rgba(255,181,46,0.15);}
+  .search-wrap svg{position:absolute; left:11px; top:50%; transform:translateY(-50%); width:15px; height:15px; color:var(--text-faint);}
+
+  .filter-group{display:flex; gap:8px; flex-wrap:wrap;}
+  .filter-chip{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.05em; text-transform:uppercase;
+    background:var(--panel); border:1px solid var(--line); color:var(--text-dim);
+    padding:8px 13px; border-radius:20px; cursor:pointer; transition:all .15s ease; user-select:none;
+  }
+  .filter-chip:hover{border-color:var(--amber-dim); color:var(--text);}
+  .filter-chip.active{background:var(--amber); color:#1a1206; border-color:var(--amber); font-weight:700;}
+
+  /* ---------- Section headers ---------- */
+  .board-section{max-width:1180px; margin:34px auto 0; padding:0 24px;}
+  .section-title{
+    display:flex; align-items:center; gap:12px; margin-bottom:14px;
+  }
+  .section-title h2{
+    font-family:var(--display); font-size:22px; letter-spacing:.04em; margin:0; color:var(--text); white-space:nowrap;
+  }
+  .section-title .rule{flex:1; height:1px; background:linear-gradient(90deg, var(--line), transparent);}
+  .section-title .tag{
+    font-family:var(--mono); font-size:10.5px; padding:3px 9px; border-radius:4px; letter-spacing:.08em;
+  }
+  .tag-confirmed{background:rgba(74,222,128,0.12); color:var(--green); border:1px solid rgba(74,222,128,0.3);}
+  .tag-estimated{background:rgba(255,181,46,0.12); color:var(--amber); border:1px solid rgba(255,181,46,0.3);}
+  .tag-tba{background:rgba(154,162,177,0.1); color:var(--text-dim); border:1px solid var(--line);}
+
+  /* column labels for desktop board */
+  .board-columns{
+    display:none;
+    grid-template-columns: 96px 1.8fr 1fr 210px 118px;
+    gap:16px; padding:0 18px 8px; font-family:var(--mono); font-size:10.5px;
+    color:var(--text-faint); text-transform:uppercase; letter-spacing:.08em;
+  }
+  @media(min-width:860px){.board-columns{display:grid;}}
+
+  .board-list{display:flex; flex-direction:column; gap:10px;}
+
+  /* ---------- Row card ---------- */
+  .flight-row{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-left:3px solid var(--line);
+    border-radius:10px;
+    padding:16px 18px;
+    display:grid;
+    grid-template-columns: 1fr;
+    gap:14px;
+    transition:background .15s ease, border-color .2s ease, transform .15s ease;
+    position:relative;
+  }
+  @media(min-width:860px){
+    .flight-row{
+      grid-template-columns: 96px 1.8fr 1fr 210px 118px;
+      align-items:center;
+      gap:16px;
+    }
+  }
+  .flight-row:hover{background:var(--row-hover); border-color:#2f3648;}
+  .flight-row.urgent{border-left-color:var(--red);}
+  .flight-row.urgent::before{
+    content:"";
+    position:absolute; left:-1px; top:-1px; bottom:-1px; width:3px;
+    background:var(--red); border-radius:10px 0 0 10px;
+    box-shadow:0 0 10px rgba(255,107,74,0.6);
+    animation:urgent-pulse 1.6s infinite ease-in-out;
+  }
+  @keyframes urgent-pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+  /* artwork tile */
+  .art-tile{
+    width:96px; height:128px; border-radius:8px; position:relative; overflow:hidden;
+    flex-shrink:0; border:1px solid rgba(255,255,255,0.08);
+    box-shadow:0 6px 16px -6px rgba(0,0,0,0.6);
+  }
+  .art-tile .glyph{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  }
+  .art-tile .glyph svg{width:38px; height:38px; opacity:.92;}
+  .art-tile .letter{
+    position:absolute; right:-6px; bottom:-14px; font-family:var(--display); font-size:64px;
+    color:rgba(255,255,255,0.1); line-height:1;
+  }
+  .art-tile .noise{position:absolute; inset:0; background-image:repeating-linear-gradient(0deg, rgba(0,0,0,0.15) 0 1px, transparent 1px 3px); mix-blend-mode:overlay; opacity:.5;}
+  .art-tile .gate-code{
+    position:absolute; top:6px; left:6px; font-family:var(--mono); font-size:9px; letter-spacing:.05em;
+    background:rgba(0,0,0,0.4); color:rgba(255,255,255,0.75); padding:2px 5px; border-radius:3px;
+  }
+
+  /* info column */
+  .info-col{min-width:0;}
+  .info-col h3{font-family:var(--display); font-size:22px; letter-spacing:.02em; margin:0 0 5px; line-height:1.1;}
+  .info-col .meta-line{font-size:12.5px; color:var(--text-dim); margin-bottom:7px;}
+  .info-col .meta-line b{color:var(--text);}
+  .plat-tags{display:flex; flex-wrap:wrap; gap:6px;}
+  .plat-tag{
+    font-family:var(--mono); font-size:10px; letter-spacing:.04em; color:var(--text-dim);
+    border:1px solid var(--line); padding:2px 7px; border-radius:4px; background:var(--panel-alt);
+  }
+
+  /* blurb column */
+  .blurb-col{font-size:12.8px; color:var(--text-dim); line-height:1.55; display:none;}
+  @media(min-width:860px){.blurb-col{display:block;}}
+
+  /* countdown column */
+  .status-col{display:flex; flex-direction:column; gap:6px; align-items:flex-start;}
+  @media(min-width:860px){.status-col{align-items:center;}}
+  .status-badge{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; padding:3px 9px; border-radius:4px; text-transform:uppercase;
+    display:inline-flex; align-items:center; gap:5px;
+  }
+  .status-badge.confirmed{background:rgba(74,222,128,0.1); color:var(--green); border:1px solid rgba(74,222,128,0.28);}
+  .status-badge.boarding{background:rgba(255,107,74,0.12); color:var(--red); border:1px solid rgba(255,107,74,0.3);}
+  .status-badge.estimated{background:rgba(255,181,46,0.1); color:var(--amber); border:1px solid rgba(255,181,46,0.28);}
+  .status-badge.tba{background:rgba(154,162,177,0.08); color:var(--text-dim); border:1px solid var(--line);}
+
+  .flip-cluster{display:flex; gap:6px; align-items:flex-end;}
+  .flip-unit{display:flex; flex-direction:column; align-items:center;}
+  .flip-unit .digits{display:flex; gap:2px;}
+  .flip-unit .lbl{font-family:var(--mono); font-size:8.5px; color:var(--text-faint); letter-spacing:.1em; margin-top:3px; text-transform:uppercase;}
+
+  .digit-window{
+    width:20px; height:28px; overflow:hidden; position:relative;
+    background:linear-gradient(180deg,#1b2029,#12151c);
+    border:1px solid #2b3242; border-radius:3px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.04), inset 0 -6px 8px -6px rgba(0,0,0,0.6);
+  }
+  .digit-window.days{width:22px;}
+  .digit-strip{
+    display:flex; flex-direction:column;
+    transition: transform .5s cubic-bezier(.55,.06,.32,1.35);
+  }
+  .digit-strip span{
+    height:28px; display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:700; font-size:16px; color:var(--amber);
+  }
+  .digit-window::after{
+    content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:rgba(0,0,0,0.5); transform:translateY(-.5px);
+  }
+
+  .window-label{font-family:var(--mono); font-size:20px; color:var(--amber); letter-spacing:.03em;}
+  .window-sub{font-family:var(--mono); font-size:9.5px; color:var(--text-faint); letter-spacing:.06em; text-transform:uppercase;}
+
+  /* footer */
+  footer{
+    max-width:1180px; margin:56px auto 40px; padding:26px 24px 0; border-top:1px solid var(--line);
+  }
+  footer .foot-inner{display:flex; justify-content:space-between; flex-wrap:wrap; gap:14px; align-items:center;}
+  footer p{font-family:var(--mono); font-size:11px; color:var(--text-faint); margin:0; letter-spacing:.03em;}
+  footer .foot-dots{display:flex; gap:5px;}
+  footer .foot-dots span{width:5px; height:5px; border-radius:50%; background:var(--amber-dim);}
+
+  .empty-state{
+    text-align:center; padding:60px 20px; color:var(--text-faint); font-family:var(--mono); font-size:13px;
+    border:1px dashed var(--line); border-radius:10px;
+  }
+
+  @media(max-width:640px){
+    .brand-text h1{font-size:32px;}
+    .header-inner{flex-direction:column; align-items:flex-start;}
+    .header-meta{text-align:left;}
+    .stats-strip{grid-template-columns:repeat(2,1fr);}
+    .flight-row{padding:14px;}
+    .art-tile{width:72px; height:96px;}
+    .info-col h3{font-size:18px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="marquee-bar"></div>
+
+<header class="terminal-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 16L7 6H17L21 16" stroke="#1a1206" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="18" r="2" fill="#1a1206"/><circle cx="16" cy="18" r="2" fill="#1a1206"/></svg>
+      </div>
+      <div class="brand-text">
+        <div class="eyebrow">Departure Board · Terminal 26</div>
+        <h1>GATE<span>26</span></h1>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div><span class="live-dot"></span>LIVE — <span id="clockNow">--:--:--</span> LOCAL</div>
+      <div id="clockDate">—</div>
+    </div>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat-cell"><div class="num" id="statConfirmed">0</div><div class="lbl">Confirmed dates</div></div>
+    <div class="stat-cell"><div class="num" id="statSoonest">—</div><div class="lbl">Days to nearest</div></div>
+    <div class="stat-cell"><div class="num" id="statWindow">0</div><div class="lbl">Windowed titles</div></div>
+    <div class="stat-cell"><div class="num" id="statTba">0</div><div class="lbl">Gate TBA</div></div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input type="text" id="searchInput" placeholder="Search titles or studios…" autocomplete="off">
+  </div>
+  <div class="filter-group" id="platformFilters"></div>
+</div>
+
+<main>
+  <section class="board-section" id="section-confirmed">
+    <div class="section-title">
+      <h2>On the Runway</h2>
+      <span class="tag tag-confirmed">Confirmed dates</span>
+      <div class="rule"></div>
+    </div>
+    <div class="board-columns">
+      <div>Art</div><div>Title</div><div>Platforms</div><div>Synopsis</div><div style="text-align:center;">Countdown</div>
+    </div>
+    <div class="board-list" id="list-confirmed"></div>
+  </section>
+
+  <section class="board-section" id="section-estimated">
+    <div class="section-title">
+      <h2>On the Horizon</h2>
+      <span class="tag tag-estimated">Release windows</span>
+      <div class="rule"></div>
+    </div>
+    <div class="board-columns">
+      <div>Art</div><div>Title</div><div>Platforms</div><div>Synopsis</div><div style="text-align:center;">Window</div>
+    </div>
+    <div class="board-list" id="list-estimated"></div>
+  </section>
+
+  <section class="board-section" id="section-tba" style="margin-bottom:60px;">
+    <div class="section-title">
+      <h2>Awaiting Gate</h2>
+      <span class="tag tag-tba">Date TBA</span>
+      <div class="rule"></div>
+    </div>
+    <div class="board-columns">
+      <div>Art</div><div>Title</div><div>Platforms</div><div>Synopsis</div><div style="text-align:center;">Status</div>
+    </div>
+    <div class="board-list" id="list-tba"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <p>GATE 26 — an unofficial fan-made release tracker. Dates are estimates and subject to change by publishers.</p>
+    <div class="foot-dots"><span></span><span></span><span></span></div>
+  </div>
+</footer>
+
+<script>
+/* ---------------- Data ---------------- */
+const GAMES = [
+  {
+    title:"Assassin's Creed: Black Flag Resynced",
+    studio:"Ubisoft", platforms:["PC","PS5","Xbox Series X/S"],
+    date:"2026-07-09", genre:"pirate",
+    blurb:"A faithfully enhanced remake of the iconic solo pirate adventure — sail the Caribbean as Edward Kenway during the Golden Age of Piracy."
+  },
+  {
+    title:"Marvel's Wolverine",
+    studio:"Insomniac Games", platforms:["PS5"],
+    date:"2026-09-15", genre:"claws",
+    blurb:"Brutal claw combat and relentless rage as Wolverine cuts through the mystery of the man he used to be."
+  },
+  {
+    title:"Rayman Legends Retold",
+    studio:"Ubisoft", platforms:["PC","PS5","Xbox Series X/S","Switch 2"],
+    date:"2026-10-01", genre:"platformer",
+    blurb:"A bold reimagining of the beloved platformer, rebuilt with new visuals and a retold story."
+  },
+  {
+    title:"Phantom Blade Zero",
+    studio:"S-Game", platforms:["PC","PS5"],
+    date:"2026-10-29", genre:"assassin",
+    blurb:"An elite assassin framed for murder races a 66-day clock to uncover the mastermind behind his ruin."
+  },
+  {
+    title:"Grand Theft Auto VI",
+    studio:"Rockstar Games", platforms:["PS5","Xbox Series X/S"],
+    date:"2026-11-19", genre:"crime",
+    blurb:"The neon-soaked streets of Vice City and the state of Leonida await in the next Grand Theft Auto."
+  },
+  {
+    title:"Gears of War: E-Day",
+    studio:"The Coalition", platforms:["PC","Xbox Series X/S"],
+    date:null, window:"2026", genre:"mech",
+    blurb:"The brutal horror of Emergence Day, told through the eyes of Marcus Fenix, in gaming's origin story."
+  },
+  {
+    title:"Marvel 1943: Rise of Hydra",
+    studio:"Skydance New Media", platforms:["PC","PS5","Xbox Series X/S"],
+    date:null, window:"2026", genre:"hero",
+    blurb:"Captain America and Azzuri form an uneasy WWII alliance to stop a sinister Hydra plot in Occupied Paris."
+  },
+  {
+    title:"Final Fantasy VII Revelation",
+    studio:"Square Enix", platforms:["PC","PS5","Xbox Series X/S","Switch 2"],
+    date:null, window:"2027", genre:"fantasy",
+    blurb:"The final battle for the planet's fate — stand with your companions against Sephiroth one last time."
+  },
+  {
+    title:"Resident Evil: Veronica",
+    studio:"Capcom", platforms:["PC","PS5","Xbox Series X/S","Switch 2"],
+    date:null, window:"2027", genre:"horror",
+    blurb:"Claire Redfield returns in a modernized remake that preserves the essence of the 2000 original."
+  },
+  {
+    title:"Spyro: A Realm Beyond",
+    studio:"Toys for Bob", platforms:["TBA"],
+    date:null, window:"2027", genre:"dragon",
+    blurb:"Stranded in a strange realm, a small dragon must rise to protect it from an invading force known as the Scavs."
+  },
+  {
+    title:"Max Payne 1 & 2 Remake",
+    studio:"Remedy Entertainment", platforms:["PC","PS5","Xbox Series X/S"],
+    date:null, window:null, genre:"noir",
+    blurb:"Both iconic bullet-time shooters, remade and bundled into a single iconic package."
+  },
+  {
+    title:"Kingdom Hearts IV",
+    studio:"Square Enix", platforms:["TBA"],
+    date:null, window:null, genre:"key",
+    blurb:"Sora has vanished into Unreality — his friends search for a way to bring him home."
+  },
+  {
+    title:"The Elder Scrolls VI",
+    studio:"Bethesda Softworks", platforms:["PC","Xbox Series X/S"],
+    date:null, window:null, genre:"scroll",
+    blurb:"The long-awaited sequel to The Elder Scrolls V: Skyrim."
+  },
+  {
+    title:"Untitled Iron Man Game",
+    studio:"EA Motive", platforms:["TBA"],
+    date:null, window:null, genre:"armor",
+    blurb:"An original single-player adventure built around Tony Stark's genius and his suit of armor."
+  },
+  {
+    title:"Alien: Isolation 2",
+    studio:"Creative Assembly", platforms:["TBA"],
+    date:null, window:null, genre:"alien",
+    blurb:"A survival horror sequel returning to the terror of being hunted, alone, by something inhuman."
+  }
+];
+
+/* ---------------- Genre → visual style (abstract, non-IP glyphs) ---------------- */
+const STYLES = {
+  pirate:  {grad:["#0e3b3e","#0a5c52"], icon:'<path d="M12 2L4 8v8l8 6 8-6V8L12 2z" stroke="#eef0f2" stroke-width="1.6" fill="none"/><circle cx="12" cy="11" r="2.4" fill="#eef0f2"/>'},
+  claws:   {grad:["#3a0e0e","#6e1414"], icon:'<path d="M5 20L9 4M11 20L14 4M17 20L20 5" stroke="#eef0f2" stroke-width="1.8" stroke-linecap="round"/>'},
+  platformer:{grad:["#33125c","#7a1f7f"], icon:'<circle cx="8" cy="8" r="3" fill="#eef0f2"/><circle cx="16" cy="16" r="3" fill="#eef0f2" opacity="0.6"/><path d="M8 11v6M16 13V7" stroke="#eef0f2" stroke-width="1.4"/>'},
+  assassin:{grad:["#101318","#2b2f3a"], icon:'<path d="M12 3l2 6h6l-5 4 2 7-5-4-5 4 2-7-5-4h6z" stroke="#eef0f2" stroke-width="1.4" fill="none"/>'},
+  crime:   {grad:["#1a0e3a","#4a1a8c"], icon:'<rect x="4" y="13" width="16" height="6" rx="1.4" stroke="#eef0f2" stroke-width="1.6" fill="none"/><circle cx="8" cy="19" r="1.6" fill="#eef0f2"/><circle cx="16" cy="19" r="1.6" fill="#eef0f2"/><path d="M6 13l2-4h8l2 4" stroke="#eef0f2" stroke-width="1.6" fill="none"/>'},
+  mech:    {grad:["#2a1608","#5c3212"], icon:'<circle cx="12" cy="12" r="4" stroke="#eef0f2" stroke-width="1.6" fill="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#eef0f2" stroke-width="1.4"/>'},
+  hero:    {grad:["#3a0d16","#8c1c30"], icon:'<path d="M12 2l7 3v6c0 5-3 8-7 11-4-3-7-6-7-11V5l7-3z" stroke="#eef0f2" stroke-width="1.6" fill="none"/>'},
+  fantasy: {grad:["#0a2340","#164a7a"], icon:'<path d="M12 2v20M4 8l16 8M20 8L4 16" stroke="#eef0f2" stroke-width="1.3" opacity="0.85"/>'},
+  horror:  {grad:["#2b0808","#5c0f0f"], icon:'<path d="M12 3c4 0 7 3 7 7 0 5-3 8-7 11-4-3-7-6-7-11 0-4 3-7 7-7z" stroke="#eef0f2" stroke-width="1.5" fill="none"/><circle cx="12" cy="10" r="1.6" fill="#eef0f2"/>'},
+  dragon:  {grad:["#0d2b1a","#1c5c38"], icon:'<path d="M4 18c4-8 8-12 16-14-2 5-2 8 0 12-6-2-10 0-16 2z" stroke="#eef0f2" stroke-width="1.5" fill="none"/>'},
+  noir:    {grad:["#141414","#2e2e2e"], icon:'<circle cx="12" cy="12" r="7" stroke="#eef0f2" stroke-width="1.6" fill="none"/><path d="M12 8v4l3 2" stroke="#eef0f2" stroke-width="1.4"/>'},
+  key:     {grad:["#241238","#4a1f6e"], icon:'<circle cx="8" cy="8" r="4" stroke="#eef0f2" stroke-width="1.6" fill="none"/><path d="M11 11l9 9M16 16l3 3M18 14l3 3" stroke="#eef0f2" stroke-width="1.6"/>'},
+  scroll:  {grad:["#1c1608","#3c3212"], icon:'<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z" stroke="#eef0f2" stroke-width="1.4" fill="none"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#eef0f2" stroke-width="1.2"/>'},
+  armor:   {grad:["#3a1408","#6e2a10"], icon:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z" stroke="#eef0f2" stroke-width="1.5" fill="none"/><path d="M9 12h6" stroke="#eef0f2" stroke-width="1.4"/>'},
+  alien:   {grad:["#08201c","#0f3a30"], icon:'<ellipse cx="12" cy="11" rx="6" ry="8" stroke="#eef0f2" stroke-width="1.5" fill="none"/><ellipse cx="9" cy="10" rx="1.4" ry="2.2" fill="#eef0f2"/><ellipse cx="15" cy="10" rx="1.4" ry="2.2" fill="#eef0f2"/>'}
+};
+
+/* ---------------- Helpers ---------------- */
+function daysBetween(a,b){ return Math.floor((a-b)/86400000); }
+function pad(n,len){ return String(Math.max(0,n)).padStart(len,'0'); }
+
+function classify(g){
+  if(g.date) return 'confirmed';
+  if(g.window) return 'estimated';
+  return 'tba';
+}
+
+function fmtDate(iso){
+  const d = new Date(iso+"T00:00:00");
+  return d.toLocaleDateString('en-US',{month:'short', day:'numeric', year:'numeric'});
+}
+
+function gateCode(idx, cat){
+  const letter = cat==='confirmed' ? 'A' : cat==='estimated' ? 'B' : 'C';
+  return `${letter}${idx+1}`;
+}
+
+/* ---------------- Digit strip builder ---------------- */
+function buildDigitWindow(id, digitCount, extraClass){
+  let html = `<div class="digits" id="${id}">`;
+  for(let i=0;i<digitCount;i++){
+    html += `<div class="digit-window ${extraClass||''}"><div class="digit-strip" data-cur="-1">`;
+    for(let n=0;n<10;n++){ html += `<span>${n}</span>`; }
+    html += `</div></div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function setDigitWindow(containerId, valueStr){
+  const container = document.getElementById(containerId);
+  if(!container) return;
+  const windows = container.querySelectorAll('.digit-window');
+  const chars = valueStr.split('');
+  windows.forEach((w,i)=>{
+    const strip = w.querySelector('.digit-strip');
+    const digit = parseInt(chars[i],10);
+    if(strip.dataset.cur !== String(digit)){
+      strip.style.transform = `translateY(-${digit*28}px)`;
+      strip.dataset.cur = String(digit);
+    }
+  });
+}
+
+/* ---------------- Card rendering ---------------- */
+function artTile(g, code){
+  const s = STYLES[g.genre] || STYLES.noir;
+  return `
+    <div class="art-tile" style="background:linear-gradient(155deg, ${s.grad[0]}, ${s.grad[1]});">
+      <div class="noise"></div>
+      <div class="glyph"><svg viewBox="0 0 24 24">${s.icon}</svg></div>
+      <div class="gate-code">${code}</div>
+    </div>`;
+}
+
+function platTags(platforms){
+  return `<div class="plat-tags">${platforms.map(p=>`<span class="plat-tag">${p}</span>`).join('')}</div>`;
+}
+
+function renderConfirmed(g, idx){
+  const code = gateCode(idx,'confirmed');
+  const cid = `dig-${idx}`;
+  return `
+    <div class="flight-row" data-cat="confirmed" data-title="${g.title.toLowerCase()}" data-studio="${g.studio.toLowerCase()}" data-plats="${g.platforms.join(',').toLowerCase()}">
+      ${artTile(g, code)}
+      <div class="info-col">
+        <h3>${g.title}</h3>
+        <div class="meta-line"><b>${g.studio}</b> · Releases ${fmtDate(g.date)}</div>
+        ${platTags(g.platforms)}
+      </div>
+      <div class="blurb-col">${g.blurb}</div>
+      <div class="status-col">
+        <div class="status-badge confirmed" data-badge="${idx}">On time</div>
+        <div class="flip-cluster">
+          <div class="flip-unit">
+            ${buildDigitWindow(`${cid}-d`,3,'days')}
+            <span class="lbl">Days</span>
+          </div>
+          <div class="flip-unit">
+            ${buildDigitWindow(`${cid}-h`,2)}
+            <span class="lbl">Hrs</span>
+          </div>
+          <div class="flip-unit">
+            ${buildDigitWindow(`${cid}-m`,2)}
+            <span class="lbl">Min</span>
+          </div>
+          <div class="flip-unit">
+            ${buildDigitWindow(`${cid}-s`,2)}
+            <span class="lbl">Sec</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderEstimated(g, idx){
+  const code = gateCode(idx,'estimated');
+  return `
+    <div class="flight-row" data-cat="estimated" data-title="${g.title.toLowerCase()}" data-studio="${g.studio.toLowerCase()}" data-plats="${g.platforms.join(',').toLowerCase()}">
+      ${artTile(g, code)}
+      <div class="info-col">
+        <h3>${g.title}</h3>
+        <div class="meta-line"><b>${g.studio}</b> · Expected ${g.window}</div>
+        ${platTags(g.platforms)}
+      </div>
+      <div class="blurb-col">${g.blurb}</div>
+      <div class="status-col">
+        <div class="status-badge estimated">Window</div>
+        <div class="window-label">${g.window}</div>
+        <div class="window-sub">exact date pending</div>
+      </div>
+    </div>`;
+}
+
+function renderTba(g, idx){
+  const code = gateCode(idx,'tba');
+  return `
+    <div class="flight-row" data-cat="tba" data-title="${g.title.toLowerCase()}" data-studio="${g.studio.toLowerCase()}" data-plats="${g.platforms.join(',').toLowerCase()}">
+      ${artTile(g, code)}
+      <div class="info-col">
+        <h3>${g.title}</h3>
+        <div class="meta-line"><b>${g.studio}</b> · Release date unannounced</div>
+        ${platTags(g.platforms)}
+      </div>
+      <div class="blurb-col">${g.blurb}</div>
+      <div class="status-col">
+        <div class="status-badge tba">Gate TBA</div>
+        <div class="window-label" style="font-size:15px; color:var(--text-dim);">— — —</div>
+        <div class="window-sub">no window yet</div>
+      </div>
+    </div>`;
+}
+
+/* ---------------- Mount ---------------- */
+const listConfirmed = document.getElementById('list-confirmed');
+const listEstimated = document.getElementById('list-estimated');
+const listTba = document.getElementById('list-tba');
+
+const confirmedGames = GAMES.filter(g=>classify(g)==='confirmed').sort((a,b)=>new Date(a.date)-new Date(b.date));
+const estimatedGames = GAMES.filter(g=>classify(g)==='estimated').sort((a,b)=>a.window.localeCompare(b.window));
+const tbaGames = GAMES.filter(g=>classify(g)==='tba').sort((a,b)=>a.title.localeCompare(b.title));
+
+listConfirmed.innerHTML = confirmedGames.map(renderConfirmed).join('') || '<div class="empty-state">No confirmed flights match your search.</div>';
+listEstimated.innerHTML = estimatedGames.map(renderEstimated).join('') || '<div class="empty-state">No windowed titles match your search.</div>';
+listTba.innerHTML = tbaGames.map(renderTba).join('') || '<div class="empty-state">No titles match your search.</div>';
+
+document.getElementById('statConfirmed').textContent = confirmedGames.length;
+document.getElementById('statWindow').textContent = estimatedGames.length;
+document.getElementById('statTba').textContent = tbaGames.length;
+
+/* ---------------- Live countdown ticking ---------------- */
+function tickCountdowns(){
+  const now = new Date();
+  confirmedGames.forEach((g, idx)=>{
+    const target = new Date(g.date+"T00:00:00");
+    let diff = target - now;
+    const row = document.querySelectorAll('.flight-row[data-cat="confirmed"]')[idx];
+    if(diff <= 0){
+      setDigitWindow(`dig-${idx}-d`,'000');
+      setDigitWindow(`dig-${idx}-h`,'00');
+      setDigitWindow(`dig-${idx}-m`,'00');
+      setDigitWindow(`dig-${idx}-s`,'00');
+      const badge = document.querySelector(`[data-badge="${idx}"]`);
+      if(badge){ badge.textContent = 'Departed'; badge.className='status-badge confirmed'; }
+      return;
+    }
+    const days = Math.floor(diff/86400000);
+    diff -= days*86400000;
+    const hrs = Math.floor(diff/3600000);
+    diff -= hrs*3600000;
+    const mins = Math.floor(diff/60000);
+    diff -= mins*60000;
+    const secs = Math.floor(diff/1000);
+
+    setDigitWindow(`dig-${idx}-d`, pad(days,3));
+    setDigitWindow(`dig-${idx}-h`, pad(hrs,2));
+    setDigitWindow(`dig-${idx}-m`, pad(mins,2));
+    setDigitWindow(`dig-${idx}-s`, pad(secs,2));
+
+    const badge = document.querySelector(`[data-badge="${idx}"]`);
+    if(days <= 21){
+      row.classList.add('urgent');
+      if(badge){ badge.textContent='Boarding soon'; badge.className='status-badge boarding'; }
+    } else {
+      row.classList.remove('urgent');
+      if(badge){ badge.textContent='On time'; badge.className='status-badge confirmed'; }
+    }
+  });
+
+  document.getElementById('clockNow').textContent = now.toLocaleTimeString('en-US',{hour12:false});
+  document.getElementById('clockDate').textContent = now.toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric', year:'numeric'});
+}
+tickCountdowns();
+setInterval(tickCountdowns, 1000);
+
+/* nearest days stat (static, computed once per load is fine, but recompute each tick lightly) */
+function updateSoonest(){
+  if(confirmedGames.length===0){ document.getElementById('statSoonest').textContent='—'; return; }
+  const now = new Date();
+  const soonest = confirmedGames.reduce((min,g)=>{
+    const d = daysBetween(new Date(g.date+"T00:00:00"), now);
+    return Math.min(min, Math.max(d,0));
+  }, Infinity);
+  document.getElementById('statSoonest').textContent = soonest;
+}
+updateSoonest();
+setInterval(updateSoonest, 60000);
+
+/* ---------------- Filters ---------------- */
+const allPlatforms = ["All", ...new Set(GAMES.flatMap(g=>g.platforms).filter(p=>p!=='TBA'))];
+const filterWrap = document.getElementById('platformFilters');
+let activePlatform = 'All';
+
+allPlatforms.forEach(p=>{
+  const chip = document.createElement('div');
+  chip.className = 'filter-chip' + (p==='All' ? ' active' : '');
+  chip.textContent = p;
+  chip.addEventListener('click', ()=>{
+    document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active');
+    activePlatform = p;
+    applyFilters();
+  });
+  filterWrap.appendChild(chip);
+});
+
+const searchInput = document.getElementById('searchInput');
+searchInput.addEventListener('input', applyFilters);
+
+function applyFilters(){
+  const q = searchInput.value.trim().toLowerCase();
+  document.querySelectorAll('.flight-row').forEach(row=>{
+    const matchesText = row.dataset.title.includes(q) || row.dataset.studio.includes(q);
+    const matchesPlat = activePlatform==='All' || row.dataset.plats.includes(activePlatform.toLowerCase());
+    row.style.display = (matchesText && matchesPlat) ? '' : 'none';
+  });
+  ['confirmed','estimated','tba'].forEach(cat=>{
+    const rows = document.querySelectorAll(`.flight-row[data-cat="${cat}"]`);
+    const anyVisible = Array.from(rows).some(r=>r.style.display !== 'none');
+    document.getElementById(`section-${cat}`).style.display = (rows.length===0 || anyVisible) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>
